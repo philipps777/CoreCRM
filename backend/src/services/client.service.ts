@@ -1,54 +1,51 @@
 import type { Client, CreateClientInput, UpdateClientInput } from "../types/client.js";
-
-let clients: Client[] = [
-  { id: 1, name: "Ivan", email: "ivan@example.com" },
-  { id: 2, name: "Anna", email: "anna@example.com" },
-];
+import { prisma } from "../lib/prisma.js";
 
 export const clientService = {
-  getAll(): Client[] {
-    return clients;
+  async getAll(): Promise<Client[]> {
+    return prisma.client.findMany({
+      orderBy: { id: "asc" },
+    });
   },
 
-  getById(id: number): Client | undefined {
-    return clients.find((item) => item.id === id);
+  async getById(id: number): Promise<Client | null> {
+    return prisma.client.findUnique({
+      where: { id },
+    });
   },
 
-  create(input: CreateClientInput): Client {
-    const newClient: Client = {
-      id: Date.now(),
-      name: input.name.trim(),
-      email: input.email.trim(),
-    };
-
-    clients.push(newClient);
-    return newClient;
+  async create(input: CreateClientInput): Promise<Client> {
+    return prisma.client.create({
+      data: {
+        name: input.name.trim(),
+        email: input.email.trim(),
+      },
+    });
   },
 
-  update(id: number, input: UpdateClientInput): Client | null {
-    const client = clients.find((item) => item.id === id);
+  async update(id: number, input: UpdateClientInput): Promise<Client | null> {
+    const client = await prisma.client.findUnique({
+      where: { id },
+    });
+
     if (!client) {
       return null;
     }
 
-    if (input.name !== undefined) {
-      client.name = input.name.trim();
-    }
-
-    if (input.email !== undefined) {
-      client.email = input.email.trim();
-    }
-
-    return client;
+    return prisma.client.update({
+      where: { id },
+      data: {
+        ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+        ...(input.email !== undefined ? { email: input.email.trim() } : {}),
+      },
+    });
   },
 
-  remove(id: number): boolean {
-    const index = clients.findIndex((item) => item.id === id);
-    if (index === -1) {
-      return false;
-    }
+  async remove(id: number): Promise<boolean> {
+    const result = await prisma.client.deleteMany({
+      where: { id },
+    });
 
-    clients.splice(index, 1);
-    return true;
+    return result.count > 0;
   },
 };

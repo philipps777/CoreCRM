@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import { clientService } from "../services/client.service.js";
 
-function parseId(rawId: string | undefined): number | null {
-  if (!rawId) return null;
+function parseId(rawId: string | string[] | undefined): number | null {
+  if (typeof rawId !== "string" || !rawId) return null;
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) {
     return null;
@@ -11,18 +11,18 @@ function parseId(rawId: string | undefined): number | null {
 }
 
 export const clientController = {
-  getAll(_req: Request, res: Response) {
-    const data = clientService.getAll();
+  async getAll(_req: Request, res: Response) {
+    const data = await clientService.getAll();
     res.status(200).json(data);
   },
 
-  getById(req: Request, res: Response) {
+  async getById(req: Request, res: Response) {
     const id = parseId(req.params.id);
     if (id === null) {
       return res.status(400).json({ message: "Invalid client id" });
     }
 
-    const client = clientService.getById(id);
+    const client = await clientService.getById(id);
     if (!client) {
       return res.status(404).json({ message: "Client not found" });
     }
@@ -30,7 +30,7 @@ export const clientController = {
     return res.status(200).json(client);
   },
 
-  create(req: Request, res: Response) {
+  async create(req: Request, res: Response) {
     const { name, email } = (req.body ?? {}) as { name?: unknown; email?: unknown };
 
     if (
@@ -44,11 +44,11 @@ export const clientController = {
       });
     }
 
-    const created = clientService.create({ name, email });
+    const created = await clientService.create({ name, email });
     return res.status(201).json(created);
   },
 
-  update(req: Request, res: Response) {
+  async update(req: Request, res: Response) {
     const id = parseId(req.params.id);
     if (id === null) {
       return res.status(400).json({ message: "Invalid client id" });
@@ -68,7 +68,7 @@ export const clientController = {
       return res.status(400).json({ message: "Nothing to update" });
     }
 
-    const updated = clientService.update(id, {
+    const updated = await clientService.update(id, {
       ...(name !== undefined ? { name } : {}),
       ...(email !== undefined ? { email } : {}),
     });
@@ -80,13 +80,13 @@ export const clientController = {
     return res.status(200).json(updated);
   },
 
-  remove(req: Request, res: Response) {
+  async remove(req: Request, res: Response) {
     const id = parseId(req.params.id);
     if (id === null) {
       return res.status(400).json({ message: "Invalid client id" });
     }
 
-    const deleted = clientService.remove(id);
+    const deleted = await clientService.remove(id);
     if (!deleted) {
       return res.status(404).json({ message: "Client not found" });
     }
